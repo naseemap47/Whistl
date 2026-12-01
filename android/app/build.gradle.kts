@@ -6,16 +6,36 @@ plugins {
 
 android {
     namespace = "com.whistl.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.whistl.app"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val envKeystorePath = System.getenv("KEYSTORE_PATH")
+            val keystoreFile = if (!envKeystorePath.isNullOrEmpty()) {
+                file(envKeystorePath)
+            } else {
+                rootProject.file("whistl-release-key.jks")
+            }
+
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "whistl2026pass"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "whistl"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "whistl2026pass"
+            } else {
+                initWith(getByName("debug"))
+            }
+        }
     }
 
     buildTypes {
@@ -26,7 +46,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
