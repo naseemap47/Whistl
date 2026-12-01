@@ -62,5 +62,4 @@ We may update this Privacy Policy from time to time. Any changes will be posted 
 
 ### 7. Contact Us
 If you have any questions or feedback regarding this Privacy Policy or the practices of Whistl, please contact us at:
-* **Email:** naseemalassampattil@gmail.com
-* **Project Repository:** https://github.com/naseemali925/Whistl
+* **Email:** naseemdev47@gmail.com
