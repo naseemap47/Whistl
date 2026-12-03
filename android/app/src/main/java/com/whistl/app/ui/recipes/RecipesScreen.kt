@@ -86,6 +86,7 @@ import com.whistl.app.recipes.RecipeStage
 import com.whistl.app.recipes.ScaledRecipeResult
 import com.whistl.app.recipes.ScaledStep
 import com.whistl.app.recipes.ShoppingListItem
+import com.whistl.app.ui.components.NativeAdCard
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -271,6 +272,9 @@ private fun RecipeListView(
                             }
                         }
                     }
+                }
+                item(key = "recipes_list_native_ad") {
+                    NativeAdCard()
                 }
             }
         }
@@ -666,17 +670,21 @@ private fun RecipeCookingView(
         Spacer(modifier = Modifier.height(8.dp))
 
         if (state.isCompleted || steps.isEmpty()) {
-            Box(
+            Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 CookingCompletedCard(
                     onPreviousStep = onPreviousStep,
                     onCookAgain = onResetCooking,
                     onAllRecipes = onBackToList
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                NativeAdCard()
             }
         } else {
             val currentStep = steps[safeIndex]
