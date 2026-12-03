@@ -124,4 +124,37 @@ class RecipeSessionRepositoryTest {
         assertNull(repo.state.value.scaledRecipe)
         assertNull(repo.state.value.activeTimerStepId)
     }
+
+    @Test
+    fun `completeCurrentAndNext, previousStep, and goToStep navigate focus steps`() {
+        val repo = RecipeSessionRepository()
+        repo.selectRecipe(chickenCurry)
+        repo.startCooking()
+
+        assertEquals(0, repo.state.value.currentStepIndex)
+        assertFalse(repo.state.value.isCompleted)
+
+        repo.completeCurrentAndNext()
+        assertEquals(1, repo.state.value.currentStepIndex)
+        assertEquals(setOf(1), repo.state.value.completedStepIds)
+
+        repo.previousStep()
+        assertEquals(0, repo.state.value.currentStepIndex)
+
+        repo.goToStep(8)
+        assertEquals(8, repo.state.value.currentStepIndex)
+
+        repo.completeCurrentAndNext()
+        assertTrue(repo.state.value.isCompleted)
+        assertTrue(9 in repo.state.value.completedStepIds)
+
+        repo.previousStep()
+        assertFalse(repo.state.value.isCompleted)
+        assertEquals(8, repo.state.value.currentStepIndex)
+
+        repo.resetCooking()
+        assertEquals(0, repo.state.value.currentStepIndex)
+        assertFalse(repo.state.value.isCompleted)
+        assertTrue(repo.state.value.completedStepIds.isEmpty())
+    }
 }

@@ -23,7 +23,9 @@ data class RecipeSessionState(
     val completedStepIds: Set<Int> = emptySet(),
     val activeTimerStepId: Int? = null,
     val remainingSeconds: Int = 0,
-    val isTimerRunning: Boolean = false
+    val isTimerRunning: Boolean = false,
+    val currentStepIndex: Int = 0,
+    val isCompleted: Boolean = false
 )
 
 /** Manages in-memory recipe session state, scaling parameters, checklists, and step timer state. */
@@ -98,14 +100,63 @@ class RecipeSessionRepository {
         }
     }
 
-    /** Clears completed steps and resets any active step timer. */
+    /** Marks the current step completed and advances to the next step, or finishes the recipe. */
+    fun completeCurrentAndNext() {
+        _state.update { current ->
+            val steps = current.scaledRecipe?.steps ?: return@update current
+            if (steps.isEmpty()) return@update current
+            val idx = current.currentStepIndex.coerceIn(0, steps.lastIndex)
+            val updatedCompleted = current.completedStepIds + steps[idx].id
+            if (idx < steps.lastIndex) {
+                current.copy(
+                    completedStepIds = updatedCompleted,
+                    currentStepIndex = idx + 1,
+                    isCompleted = false
+                )
+            } else {
+                current.copy(
+                    completedStepIds = updatedCompleted,
+                    isCompleted = true
+                )
+            }
+        }
+    }
+
+    /** Moves back to the previous step (or exits completion back to the last step). */
+    fun previousStep() {
+        _state.update { current ->
+            val steps = current.scaledRecipe?.steps ?: return@update current
+            if (steps.isEmpty()) return@update current
+            if (current.isCompleted) {
+                current.copy(isCompleted = false, currentStepIndex = steps.lastIndex)
+            } else {
+                current.copy(currentStepIndex = (current.currentStepIndex - 1).coerceAtLeast(0))
+            }
+        }
+    }
+
+    /** Jumps directly to [index] within the current recipe's steps. */
+    fun goToStep(index: Int) {
+        _state.update { current ->
+            val steps = current.scaledRecipe?.steps ?: return@update current
+            if (steps.isEmpty()) return@update current
+            current.copy(
+                currentStepIndex = index.coerceIn(0, steps.lastIndex),
+                isCompleted = false
+            )
+        }
+    }
+
+    /** Clears completed steps, step index, and resets any active step timer. */
     fun resetCooking() {
         _state.update { current ->
             current.copy(
                 completedStepIds = emptySet(),
                 activeTimerStepId = null,
                 remainingSeconds = 0,
-                isTimerRunning = false
+                isTimerRunning = false,
+                currentStepIndex = 0,
+                isCompleted = false
             )
         }
     }

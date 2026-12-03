@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -24,6 +25,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -97,6 +99,21 @@ class MainActivity : ComponentActivity() {
                 var selectedTab by rememberSaveable { mutableStateOf(WhistlTab.COUNTER) }
                 var pendingWhistleTarget by rememberSaveable { mutableStateOf<Int?>(null) }
                 val haptic = LocalHapticFeedback.current
+
+                val keepScreenOn = selectedTab == WhistlTab.RECIPES &&
+                    recipeState.stage == RecipeStage.COOKING &&
+                    !recipeState.isCompleted
+
+                DisposableEffect(keepScreenOn) {
+                    if (keepScreenOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    onDispose {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
 
                 BackHandler(enabled = selectedTab == WhistlTab.RECIPES && recipeState.stage != RecipeStage.LIST) {
                     when (recipeState.stage) {
@@ -198,7 +215,9 @@ class MainActivity : ComponentActivity() {
                             onToggleIngredientChecked = { name -> recipeRepo.toggleIngredientChecked(name) },
                             onStartCooking = { recipeRepo.startCooking() },
                             onBackToPrep = { recipeRepo.backToPrep() },
-                            onToggleStepCompleted = { stepId -> recipeRepo.toggleStepCompleted(stepId) },
+                            onCompleteCurrentAndNext = { recipeRepo.completeCurrentAndNext() },
+                            onPreviousStep = { recipeRepo.previousStep() },
+                            onGoToStep = { index -> recipeRepo.goToStep(index) },
                             onResetCooking = { recipeRepo.resetCooking() },
                             onStartStepTimer = { stepId, durationSeconds ->
                                 recipeRepo.startStepTimer(stepId, durationSeconds)
