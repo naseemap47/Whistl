@@ -3,36 +3,85 @@ package com.whistl.app.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
 import com.google.android.gms.ads.MobileAds
 import com.whistl.app.data.AppPreferences
+import com.whistl.app.recipes.RecipeRepository
+import com.whistl.app.recipes.RecipeSessionHolder
+import com.whistl.app.recipes.RecipeStage
 import com.whistl.app.service.AppSessionRepository
 import com.whistl.app.service.WhistleDetectionService
+import com.whistl.app.ui.components.BannerAdView
 import com.whistl.app.ui.components.InternetNoticeDialog
+import com.whistl.app.ui.recipes.RecipesScreen
 import com.whistl.app.ui.theme.WhistlTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+
+private enum class WhistlTab {
+    COUNTER,
+    RECIPES
+}
 
 class MainActivity : ComponentActivity() {
+
+    private var pendingServiceStartTarget: Int? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val recordAudioGranted = permissions[Manifest.permission.RECORD_AUDIO] ?: false
+        val target = pendingServiceStartTarget
+        pendingServiceStartTarget = null
         if (recordAudioGranted) {
-            startDetectionService()
+            if (target != null) {
+                startDetectionServiceWithTarget(target)
+            } else {
+                startDetectionService()
+            }
         }
     }
 
@@ -51,35 +100,181 @@ class MainActivity : ComponentActivity() {
                 var showInternetNotice by rememberSaveable {
                     mutableStateOf(!appPreferences.hideInternetNotice)
                 }
+                val recipes = remember { RecipeRepository(assets).loadRecipes() }
+                val recipeRepo = remember { RecipeSessionHolder.repository }
+                val recipeState by recipeRepo.state.collectAsState()
+                var selectedTab by rememberSaveable { mutableStateOf(WhistlTab.COUNTER) }
+                var pendingWhistleTarget by rememberSaveable { mutableStateOf<Int?>(null) }
+                val haptic = LocalHapticFeedback.current
 
-                WhistleCounterScreen(
-                    state = state,
-                    onStartListening = { checkAndRequestPermissions() },
-                    onStopListening = { stopDetectionService() },
-                    onSetTarget = { newTarget ->
-                        AppSessionRepository.updateState { it.copy(targetCount = newTarget) }
-                    },
-                    onReset = {
-                        AppSessionRepository.resetSession()
-                    },
-                    onDismissAlarm = {
-                        val stopAlarmIntent = Intent(this, WhistleDetectionService::class.java).apply {
-                            action = WhistleDetectionService.ACTION_STOP_ALARM
-                        }
-                        startService(stopAlarmIntent)
-                        AppSessionRepository.updateState { it.copy(isTargetReached = false) }
-                    },
-                    onAddMoreWhistles = {
-                        val addWhistleIntent = Intent(this, WhistleDetectionService::class.java).apply {
-                            action = WhistleDetectionService.ACTION_ADD_WHISTLE
-                        }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(addWhistleIntent)
-                        } else {
-                            startService(addWhistleIntent)
+                val keepScreenOn = selectedTab == WhistlTab.RECIPES &&
+                    recipeState.stage == RecipeStage.COOKING &&
+                    !recipeState.isCompleted
+
+                DisposableEffect(keepScreenOn) {
+                    if (keepScreenOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    onDispose {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+
+                BackHandler(enabled = selectedTab == WhistlTab.RECIPES && recipeState.stage != RecipeStage.LIST) {
+                    when (recipeState.stage) {
+                        RecipeStage.COOKING -> recipeRepo.backToPrep()
+                        RecipeStage.PREP -> recipeRepo.backToList()
+                        RecipeStage.LIST -> Unit
+                    }
+                }
+
+                LaunchedEffect(recipeState.isTimerRunning, recipeState.activeTimerStepId) {
+                    while (isActive && recipeState.isTimerRunning) {
+                        delay(1000L)
+                        recipeRepo.tickTimer()
+                        val updated = recipeRepo.state.value
+                        if (!updated.isTimerRunning && updated.activeTimerStepId != null && updated.remainingSeconds == 0) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                playTimerCompletionChime()
+                            }
+                            break
                         }
                     }
-                )
+                }
+
+                fun launchWhistlesFromRecipe(count: Int) {
+                    val safeTarget = count.coerceAtLeast(1)
+                    AppSessionRepository.resetSession()
+                    AppSessionRepository.updateState {
+                        it.copy(targetCount = safeTarget, isTargetReached = false)
+                    }
+                    checkAndRequestPermissions(targetCount = safeTarget)
+                    selectedTab = WhistlTab.COUNTER
+                }
+
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    bottomBar = {
+                        Column(modifier = Modifier.navigationBarsPadding()) {
+                            NavigationBar {
+                                NavigationBarItem(
+                                    selected = selectedTab == WhistlTab.COUNTER,
+                                    onClick = { selectedTab = WhistlTab.COUNTER },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Timer,
+                                            contentDescription = "Counter"
+                                        )
+                                    },
+                                    label = { Text("Counter") }
+                                )
+                                NavigationBarItem(
+                                    selected = selectedTab == WhistlTab.RECIPES,
+                                    onClick = { selectedTab = WhistlTab.RECIPES },
+                                    icon = {
+                                        Icon(
+                                            imageVector = Icons.Default.RestaurantMenu,
+                                            contentDescription = "Recipes"
+                                        )
+                                    },
+                                    label = { Text("Recipes") }
+                                )
+                            }
+                            BannerAdView()
+                        }
+                    }
+                ) { padding ->
+                    when (selectedTab) {
+                        WhistlTab.COUNTER -> WhistleCounterScreen(
+                            state = state,
+                            onStartListening = { checkAndRequestPermissions() },
+                            onStopListening = { stopDetectionService() },
+                            onSetTarget = { newTarget ->
+                                AppSessionRepository.updateState { it.copy(targetCount = newTarget) }
+                            },
+                            onReset = {
+                                AppSessionRepository.resetSession()
+                            },
+                            onDismissAlarm = {
+                                stopAlarmService()
+                                AppSessionRepository.updateState { it.copy(isTargetReached = false) }
+                            },
+                            onAddMoreWhistles = {
+                                val addWhistleIntent = Intent(this, WhistleDetectionService::class.java).apply {
+                                    action = WhistleDetectionService.ACTION_ADD_WHISTLE
+                                }
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    startForegroundService(addWhistleIntent)
+                                } else {
+                                    startService(addWhistleIntent)
+                                }
+                            },
+                            modifier = Modifier.padding(padding)
+                        )
+
+                        WhistlTab.RECIPES -> RecipesScreen(
+                            recipes = recipes,
+                            state = recipeState,
+                            onSelectRecipe = { recipe -> recipeRepo.selectRecipe(recipe) },
+                            onBackToList = { recipeRepo.backToList() },
+                            onChickenGramsChange = { grams -> recipeRepo.setChickenGrams(grams) },
+                            onToggleTbspToTsp = { recipeRepo.toggleTbspToTsp() },
+                            onToggleIngredientChecked = { name -> recipeRepo.toggleIngredientChecked(name) },
+                            onStartCooking = { recipeRepo.startCooking() },
+                            onBackToPrep = { recipeRepo.backToPrep() },
+                            onCompleteCurrentAndNext = { recipeRepo.completeCurrentAndNext() },
+                            onPreviousStep = { recipeRepo.previousStep() },
+                            onGoToStep = { index -> recipeRepo.goToStep(index) },
+                            onResetCooking = { recipeRepo.resetCooking() },
+                            onStartStepTimer = { stepId, durationSeconds ->
+                                recipeRepo.startStepTimer(stepId, durationSeconds)
+                            },
+                            onPauseStepTimer = { recipeRepo.pauseStepTimer() },
+                            onResetStepTimer = { stepId, durationSeconds ->
+                                recipeRepo.resetStepTimer(stepId, durationSeconds)
+                            },
+                            onStartWhistlesFromStep = { count ->
+                                val safeCount = count.coerceAtLeast(1)
+                                if (state.isListening || state.currentCount > 0) {
+                                    pendingWhistleTarget = safeCount
+                                } else {
+                                    launchWhistlesFromRecipe(safeCount)
+                                }
+                            },
+                            modifier = Modifier.padding(padding)
+                        )
+                    }
+                }
+
+                pendingWhistleTarget?.let { targetCount ->
+                    AlertDialog(
+                        onDismissRequest = { pendingWhistleTarget = null },
+                        title = { Text("Replace active whistle count?") },
+                        text = {
+                            Text(
+                                "You already have an active whistle session (${state.currentCount}/${state.targetCount}). Replace it and start counting $targetCount whistles for this recipe?"
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    pendingWhistleTarget = null
+                                    launchWhistlesFromRecipe(targetCount)
+                                }
+                            ) {
+                                Text("Replace & Start")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingWhistleTarget = null }) {
+                                Text("Cancel")
+                            }
+                        }
+                    )
+                }
 
                 if (showInternetNotice && !state.isTargetReached) {
                     InternetNoticeDialog(
@@ -95,7 +290,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkAndRequestPermissions() {
+    private fun checkAndRequestPermissions(targetCount: Int? = null) {
         val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -106,8 +301,13 @@ class MainActivity : ComponentActivity() {
         }
 
         if (allGranted) {
-            startDetectionService()
+            if (targetCount != null) {
+                startDetectionServiceWithTarget(targetCount)
+            } else {
+                startDetectionService()
+            }
         } else {
+            pendingServiceStartTarget = targetCount
             permissionLauncher.launch(permissions.toTypedArray())
         }
     }
@@ -123,9 +323,83 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun startDetectionServiceWithTarget(targetCount: Int) {
+        val intent = Intent(this, WhistleDetectionService::class.java).apply {
+            action = WhistleDetectionService.ACTION_START_WITH_TARGET
+            putExtra(WhistleDetectionService.EXTRA_TARGET_COUNT, targetCount.coerceAtLeast(1))
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
     private fun stopDetectionService() {
         val intent = Intent(this, WhistleDetectionService::class.java).apply {
             action = WhistleDetectionService.ACTION_STOP
+        }
+        startService(intent)
+    }
+
+    private suspend fun playTimerCompletionChime() {
+        var track: AudioTrack? = null
+        try {
+            val sampleRate = 44100
+            val dingDurationSec = 0.75
+            val dingSamples = (sampleRate * dingDurationSec).toInt()
+            val dingCount = 4
+            val totalSamples = dingSamples * dingCount
+            val pcm = ShortArray(totalSamples)
+
+            val frequencies = doubleArrayOf(880.0, 1046.5, 880.0, 1046.5)
+            for (d in 0 until dingCount) {
+                val freq = frequencies[d]
+                val offset = d * dingSamples
+                for (i in 0 until dingSamples) {
+                    val t = i.toDouble() / sampleRate
+                    val envelope = exp(-5.0 * t)
+                    val sample = sin(2.0 * PI * freq * t) * envelope * 0.65
+                    pcm[offset + i] = (sample * Short.MAX_VALUE).toInt().toShort()
+                }
+            }
+
+            track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(pcm.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+
+            track.write(pcm, 0, pcm.size)
+            track.play()
+            delay((dingDurationSec * dingCount * 1000).toLong() + 150L)
+        } catch (_: Exception) {
+            // Ignore audio device errors if audio playback is unavailable.
+        } finally {
+            try {
+                track?.stop()
+            } catch (_: Exception) {}
+            try {
+                track?.release()
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun stopAlarmService() {
+        val intent = Intent(this, WhistleDetectionService::class.java).apply {
+            action = WhistleDetectionService.ACTION_STOP_ALARM
         }
         startService(intent)
     }
