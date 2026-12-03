@@ -4,8 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
-import android.media.MediaPlayer
-import android.media.RingtoneManager
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -57,6 +57,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
 
 private enum class WhistlTab {
     COUNTER,
@@ -340,32 +343,56 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun playTimerCompletionChime() {
-        var player: MediaPlayer? = null
+        var track: AudioTrack? = null
         try {
-            val alertUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                ?: return
-            player = MediaPlayer().apply {
-                setDataSource(this@MainActivity, alertUri)
-                setAudioAttributes(
+            val sampleRate = 44100
+            val dingDurationSec = 0.75
+            val dingSamples = (sampleRate * dingDurationSec).toInt()
+            val dingCount = 4
+            val totalSamples = dingSamples * dingCount
+            val pcm = ShortArray(totalSamples)
+
+            val frequencies = doubleArrayOf(880.0, 1046.5, 880.0, 1046.5)
+            for (d in 0 until dingCount) {
+                val freq = frequencies[d]
+                val offset = d * dingSamples
+                for (i in 0 until dingSamples) {
+                    val t = i.toDouble() / sampleRate
+                    val envelope = exp(-5.0 * t)
+                    val sample = sin(2.0 * PI * freq * t) * envelope * 0.65
+                    pcm[offset + i] = (sample * Short.MAX_VALUE).toInt().toShort()
+                }
+            }
+
+            track = AudioTrack.Builder()
+                .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                 )
-                isLooping = true
-                prepare()
-                start()
-            }
-            delay(3500L)
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(pcm.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+
+            track.write(pcm, 0, pcm.size)
+            track.play()
+            delay((dingDurationSec * dingCount * 1000).toLong() + 150L)
         } catch (_: Exception) {
-            // Ignore audio device errors if alarm/notification playback is unavailable.
+            // Ignore audio device errors if audio playback is unavailable.
         } finally {
             try {
-                player?.stop()
+                track?.stop()
             } catch (_: Exception) {}
             try {
-                player?.release()
+                track?.release()
             } catch (_: Exception) {}
         }
     }
