@@ -59,6 +59,12 @@ data class ShoppingListItem(
     val note: String? = null
 )
 
+/** Ingredient and scaled measurement referenced in a single cooking step. */
+data class StepIngredient(
+    val name: String,
+    val display: String
+)
+
 /** Cooking instruction step with ingredient placeholders resolved for the scaled recipe. */
 data class ScaledStep(
     val id: Int,
@@ -66,7 +72,9 @@ data class ScaledStep(
     val text: String,
     val tip: String? = null,
     val timerSeconds: Int? = null,
-    val whistleCount: Int? = null
+    val whistleCount: Int? = null,
+    val ingredients: List<StepIngredient> = emptyList(),
+    val highlightedMeasurements: List<String> = emptyList()
 )
 
 /** Full scaled output containing factor, range status, ingredients, shopping list, and steps. */

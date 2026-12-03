@@ -83,13 +83,27 @@ object RecipeScaler {
             }
 
         val steps = recipe.steps.map { step ->
+            val stepTokens = PLACEHOLDER_REGEX.findAll(step.text)
+                .map { it.groupValues[1] }
+                .distinct()
+                .toList()
+            val stepIngredients = stepTokens.mapNotNull { id ->
+                byId[id]?.let { StepIngredient(name = it.name, display = it.display) }
+            }
+            val highlightedMeasurements = stepTokens
+                .mapNotNull { id -> tokens[id] ?: byId[id]?.display }
+                .distinct()
+                .sortedByDescending { it.length }
+
             ScaledStep(
                 id = step.id,
                 title = step.title,
                 text = render(step.text),
                 tip = step.tip?.takeIf { it.isNotEmpty() }?.let(::render),
                 timerSeconds = step.timerSeconds,
-                whistleCount = step.whistleCount
+                whistleCount = step.whistleCount,
+                ingredients = stepIngredients,
+                highlightedMeasurements = highlightedMeasurements
             )
         }
 

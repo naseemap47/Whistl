@@ -68,10 +68,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.whistl.app.recipes.Recipe
@@ -981,14 +985,96 @@ private fun FocusStepCard(
                     lineHeight = 30.sp
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = step.text,
-                    fontSize = 19.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 28.sp
-                )
+                if (step.ingredients.isNotEmpty()) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "ADD IN THIS STEP",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.8.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            step.ingredients.forEach { item ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.primary)
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = item.display,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = item.name,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                }
+
+                val instructionLines = remember(step.text) {
+                    step.text
+                        .split(Regex("(?<=[.;])\\s+"))
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                }
+                val highlightColor = MaterialTheme.colorScheme.primary
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    instructionLines.forEach { line ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Text(
+                                text = "•",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = highlightColor
+                            )
+                            Text(
+                                text = highlightMeasurements(
+                                    text = line,
+                                    measurements = step.highlightedMeasurements,
+                                    highlightColor = highlightColor
+                                ),
+                                fontSize = 18.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                lineHeight = 26.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
 
                 if (!step.tip.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(14.dp))
@@ -1230,6 +1316,36 @@ private fun CookingCompletedCard(
             TextButton(onClick = onPreviousStep) {
                 Text("Review Last Step", fontWeight = FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+private fun highlightMeasurements(
+    text: String,
+    measurements: List<String>,
+    highlightColor: androidx.compose.ui.graphics.Color
+): AnnotatedString = buildAnnotatedString {
+    if (measurements.isEmpty()) {
+        append(text)
+        return@buildAnnotatedString
+    }
+    var index = 0
+    while (index < text.length) {
+        val match = measurements
+            .firstOrNull { m -> m.isNotEmpty() && text.startsWith(m, startIndex = index) }
+        if (match != null) {
+            withStyle(
+                SpanStyle(
+                    color = highlightColor,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            ) {
+                append(match)
+            }
+            index += match.length
+        } else {
+            append(text[index])
+            index++
         }
     }
 }

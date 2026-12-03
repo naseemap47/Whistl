@@ -54,5 +54,16 @@ class RecipeScalerTest {
         val customResult = RecipeScaler.scaleRecipe(customRecipe, 1200)
         assertEquals("Use  safely", customResult.steps.single().text)
     }
+
+    @Test
+    fun `extracts step ingredients and highlighted measurements for focus view`() {
+        val result = RecipeScaler.scaleRecipe(chickenCurry, 1200)
+        val step2 = result.steps[1] // onion, green_chilli, ginger_garlic_paste
+        assertEquals(3, step2.ingredients.size)
+        assertEquals("Onions (sliced)", step2.ingredients[0].name)
+        assertEquals("4", step2.ingredients[0].display)
+        assertEquals("2 tbsp", step2.ingredients[2].display)
+        assertTrue("2 tbsp" in step2.highlightedMeasurements)
+    }
 }
 

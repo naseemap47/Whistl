@@ -3,6 +3,8 @@ package com.whistl.app.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -130,6 +132,9 @@ class MainActivity : ComponentActivity() {
                         val updated = recipeRepo.state.value
                         if (!updated.isTimerRunning && updated.activeTimerStepId != null && updated.remainingSeconds == 0) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            launch(Dispatchers.Default) {
+                                playTimerCompletionChime()
+                            }
                             break
                         }
                     }
@@ -330,6 +335,21 @@ class MainActivity : ComponentActivity() {
             action = WhistleDetectionService.ACTION_STOP
         }
         startService(intent)
+    }
+
+    private suspend fun playTimerCompletionChime() {
+        var toneGenerator: ToneGenerator? = null
+        try {
+            toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 90)
+            repeat(5) {
+                toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP2, 350)
+                delay(700L)
+            }
+        } catch (_: Exception) {
+            // Ignore audio device errors on devices without alarm tone support.
+        } finally {
+            toneGenerator?.release()
+        }
     }
 
     private fun stopAlarmService() {
