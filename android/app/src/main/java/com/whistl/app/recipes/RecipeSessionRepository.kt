@@ -172,3 +172,8 @@ class RecipeSessionRepository {
         const val MAX_CHICKEN_GRAMS = 5000
     }
 }
+
+/** Process-scoped holder preserving [RecipeSessionRepository] across configuration changes. */
+object RecipeSessionHolder {
+    val repository = RecipeSessionRepository()
+}

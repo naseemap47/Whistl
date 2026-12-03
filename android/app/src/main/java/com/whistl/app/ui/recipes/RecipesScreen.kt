@@ -604,6 +604,8 @@ private fun RecipeCookingView(
     ) {
         CookingHeader(
             title = recipe.title,
+            chickenGrams = state.chickenGrams,
+            unit = recipe.baseChicken.unit,
             completedCount = completedCount,
             totalSteps = totalSteps,
             onBackToPrep = onBackToPrep,
@@ -628,12 +630,14 @@ private fun RecipeCookingView(
                     step.timerSeconds ?: 0
                 }
                 val isThisTimerRunning = isThisTimerActive && state.isTimerRunning
+                val isThisTimerCompleted = isThisTimerActive && remainingSeconds == 0 && !isThisTimerRunning
 
                 RecipeStepCard(
                     step = step,
                     isCompleted = isCompleted,
                     remainingSeconds = remainingSeconds,
                     isTimerRunning = isThisTimerRunning,
+                    isTimerCompleted = isThisTimerCompleted,
                     onToggleCompleted = { onToggleStepCompleted(step.id) },
                     onStartTimer = {
                         step.timerSeconds?.let { onStartStepTimer(step.id, it) }
@@ -661,6 +665,8 @@ private fun RecipeCookingView(
 @Composable
 private fun CookingHeader(
     title: String,
+    chickenGrams: Int,
+    unit: String,
     completedCount: Int,
     totalSteps: Int,
     onBackToPrep: () -> Unit,
@@ -694,7 +700,7 @@ private fun CookingHeader(
         }
 
         Text(
-            text = "$completedCount of $totalSteps steps completed",
+            text = "$chickenGrams $unit • $completedCount of $totalSteps steps completed",
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -716,6 +722,7 @@ private fun RecipeStepCard(
     isCompleted: Boolean,
     remainingSeconds: Int,
     isTimerRunning: Boolean,
+    isTimerCompleted: Boolean,
     onToggleCompleted: () -> Unit,
     onStartTimer: () -> Unit,
     onPauseTimer: () -> Unit,
@@ -749,7 +756,7 @@ private fun RecipeStepCard(
                 Surface(
                     shape = CircleShape,
                     color = if (isCompleted) {
-                        MaterialTheme.colorScheme.tertiary
+                        MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.primary
                     },
@@ -760,7 +767,11 @@ private fun RecipeStepCard(
                             text = "${step.id}",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = if (isCompleted) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onPrimary
+                            }
                         )
                     }
                 }
@@ -827,6 +838,7 @@ private fun RecipeStepCard(
                 StepTimerRow(
                     remainingSeconds = remainingSeconds,
                     isTimerRunning = isTimerRunning,
+                    isTimerCompleted = isTimerCompleted,
                     onStartTimer = onStartTimer,
                     onPauseTimer = onPauseTimer,
                     onResetTimer = onResetTimer
@@ -846,8 +858,9 @@ private fun RecipeStepCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    val whistleLabel = if (step.whistleCount == 1) "Whistle" else "Whistles"
                     Text(
-                        text = "Set ${step.whistleCount} Whistles & Start",
+                        text = "Set ${step.whistleCount} $whistleLabel & Start",
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -860,13 +873,18 @@ private fun RecipeStepCard(
 private fun StepTimerRow(
     remainingSeconds: Int,
     isTimerRunning: Boolean,
+    isTimerCompleted: Boolean,
     onStartTimer: () -> Unit,
     onPauseTimer: () -> Unit,
     onResetTimer: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+        color = if (isTimerCompleted) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -887,10 +905,18 @@ private fun StepTimerRow(
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = formatDurationMmSs(remainingSeconds),
+                    text = if (isTimerCompleted) {
+                        "${formatDurationMmSs(remainingSeconds)} • Done"
+                    } else {
+                        formatDurationMmSs(remainingSeconds)
+                    },
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (isTimerCompleted) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
                 )
             }
 

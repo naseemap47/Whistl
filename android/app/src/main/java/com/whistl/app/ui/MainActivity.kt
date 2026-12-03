@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -31,11 +32,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
 import com.google.android.gms.ads.MobileAds
 import com.whistl.app.data.AppPreferences
 import com.whistl.app.recipes.RecipeRepository
-import com.whistl.app.recipes.RecipeSessionRepository
+import com.whistl.app.recipes.RecipeSessionHolder
+import com.whistl.app.recipes.RecipeStage
 import com.whistl.app.service.AppSessionRepository
 import com.whistl.app.service.WhistleDetectionService
 import com.whistl.app.ui.components.BannerAdView
@@ -45,6 +49,7 @@ import com.whistl.app.ui.theme.WhistlTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private enum class WhistlTab {
@@ -54,12 +59,20 @@ private enum class WhistlTab {
 
 class MainActivity : ComponentActivity() {
 
+    private var pendingServiceStartTarget: Int? = null
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val recordAudioGranted = permissions[Manifest.permission.RECORD_AUDIO] ?: false
+        val target = pendingServiceStartTarget
+        pendingServiceStartTarget = null
         if (recordAudioGranted) {
-            startDetectionService()
+            if (target != null) {
+                startDetectionServiceWithTarget(target)
+            } else {
+                startDetectionService()
+            }
         }
     }
 
@@ -79,29 +92,39 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(!appPreferences.hideInternetNotice)
                 }
                 val recipes = remember { RecipeRepository(assets).loadRecipes() }
-                val recipeRepo = remember { RecipeSessionRepository() }
+                val recipeRepo = remember { RecipeSessionHolder.repository }
                 val recipeState by recipeRepo.state.collectAsState()
                 var selectedTab by rememberSaveable { mutableStateOf(WhistlTab.COUNTER) }
                 var pendingWhistleTarget by rememberSaveable { mutableStateOf<Int?>(null) }
+                val haptic = LocalHapticFeedback.current
 
-                LaunchedEffect(recipeState.isTimerRunning) {
-                    while (recipeState.isTimerRunning) {
+                BackHandler(enabled = selectedTab == WhistlTab.RECIPES && recipeState.stage != RecipeStage.LIST) {
+                    when (recipeState.stage) {
+                        RecipeStage.COOKING -> recipeRepo.backToPrep()
+                        RecipeStage.PREP -> recipeRepo.backToList()
+                        RecipeStage.LIST -> Unit
+                    }
+                }
+
+                LaunchedEffect(recipeState.isTimerRunning, recipeState.activeTimerStepId) {
+                    while (isActive && recipeState.isTimerRunning) {
                         delay(1000L)
                         recipeRepo.tickTimer()
+                        val updated = recipeRepo.state.value
+                        if (!updated.isTimerRunning && updated.activeTimerStepId != null && updated.remainingSeconds == 0) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            break
+                        }
                     }
                 }
 
                 fun launchWhistlesFromRecipe(count: Int) {
-                    val current = AppSessionRepository.sessionState.value
-                    if (current.isTargetReached) {
-                        stopAlarmService()
-                    }
-                    if (current.isListening) {
-                        stopDetectionService()
-                    }
+                    val safeTarget = count.coerceAtLeast(1)
                     AppSessionRepository.resetSession()
-                    AppSessionRepository.updateState { it.copy(targetCount = count) }
-                    checkAndRequestPermissions()
+                    AppSessionRepository.updateState {
+                        it.copy(targetCount = safeTarget, isTargetReached = false)
+                    }
+                    checkAndRequestPermissions(targetCount = safeTarget)
                     selectedTab = WhistlTab.COUNTER
                 }
 
@@ -185,10 +208,11 @@ class MainActivity : ComponentActivity() {
                                 recipeRepo.resetStepTimer(stepId, durationSeconds)
                             },
                             onStartWhistlesFromStep = { count ->
+                                val safeCount = count.coerceAtLeast(1)
                                 if (state.isListening || state.currentCount > 0) {
-                                    pendingWhistleTarget = count
+                                    pendingWhistleTarget = safeCount
                                 } else {
-                                    launchWhistlesFromRecipe(count)
+                                    launchWhistlesFromRecipe(safeCount)
                                 }
                             },
                             modifier = Modifier.padding(padding)
@@ -237,7 +261,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun checkAndRequestPermissions() {
+    private fun checkAndRequestPermissions(targetCount: Int? = null) {
         val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             permissions.add(Manifest.permission.POST_NOTIFICATIONS)
@@ -248,8 +272,13 @@ class MainActivity : ComponentActivity() {
         }
 
         if (allGranted) {
-            startDetectionService()
+            if (targetCount != null) {
+                startDetectionServiceWithTarget(targetCount)
+            } else {
+                startDetectionService()
+            }
         } else {
+            pendingServiceStartTarget = targetCount
             permissionLauncher.launch(permissions.toTypedArray())
         }
     }
@@ -257,6 +286,18 @@ class MainActivity : ComponentActivity() {
     private fun startDetectionService() {
         val intent = Intent(this, WhistleDetectionService::class.java).apply {
             action = WhistleDetectionService.ACTION_START
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
+    private fun startDetectionServiceWithTarget(targetCount: Int) {
+        val intent = Intent(this, WhistleDetectionService::class.java).apply {
+            action = WhistleDetectionService.ACTION_START_WITH_TARGET
+            putExtra(WhistleDetectionService.EXTRA_TARGET_COUNT, targetCount.coerceAtLeast(1))
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)

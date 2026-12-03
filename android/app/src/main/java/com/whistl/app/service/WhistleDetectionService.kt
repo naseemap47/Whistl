@@ -26,9 +26,11 @@ import kotlinx.coroutines.launch
 class WhistleDetectionService : Service() {
     companion object {
         const val ACTION_START = "com.whistl.app.action.START"
+        const val ACTION_START_WITH_TARGET = "com.whistl.app.action.START_WITH_TARGET"
         const val ACTION_STOP = "com.whistl.app.action.STOP"
         const val ACTION_STOP_ALARM = "com.whistl.app.action.STOP_ALARM"
         const val ACTION_ADD_WHISTLE = "com.whistl.app.action.ADD_WHISTLE"
+        const val EXTRA_TARGET_COUNT = "com.whistl.app.extra.TARGET_COUNT"
         const val NOTIFICATION_ID = 1001
         const val CHANNEL_ID = "whistl_listening_channel_v2"
         const val ALARM_CHANNEL_ID = "whistl_alarm_channel"
@@ -53,11 +55,40 @@ class WhistleDetectionService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> startListening()
+            ACTION_START_WITH_TARGET -> {
+                val target = intent.getIntExtra(EXTRA_TARGET_COUNT, 1)
+                startListeningWithTarget(target)
+            }
             ACTION_STOP -> stopListening()
             ACTION_STOP_ALARM -> handleStopAlarm()
             ACTION_ADD_WHISTLE -> handleAddWhistle()
         }
         return START_STICKY
+    }
+
+    private fun startListeningWithTarget(target: Int) {
+        val coercedTarget = target.coerceAtLeast(1)
+        inferenceJob?.cancel()
+        inferenceJob = null
+        try {
+            audioRecorder?.stop()
+        } catch (_: Exception) {}
+        audioRecorder = null
+        try {
+            whistleDetector?.close()
+        } catch (_: Exception) {}
+        whistleDetector = null
+        alarmController.stopAlarm()
+
+        AppSessionRepository.resetSession()
+        AppSessionRepository.updateState {
+            it.copy(
+                targetCount = coercedTarget,
+                isTargetReached = false,
+                isListening = true
+            )
+        }
+        startListening()
     }
 
     private fun startListening() {
@@ -75,6 +106,10 @@ class WhistleDetectionService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
+        alarmController.stopAlarm()
+        try {
+            whistleDetector?.close()
+        } catch (_: Exception) {}
         whistleDetector = WhistleDetector(this)
         ringBuffer.clear()
 
@@ -84,7 +119,9 @@ class WhistleDetectionService : Service() {
 
         AppSessionRepository.updateState { it.copy(isListening = true, isTargetReached = false) }
 
-        audioRecorder?.stop()
+        try {
+            audioRecorder?.stop()
+        } catch (_: Exception) {}
         audioRecorder = AudioRecorderSource(sampleRate = 16000)
         audioRecorder?.start { samples, length ->
             ringBuffer.write(samples, length)

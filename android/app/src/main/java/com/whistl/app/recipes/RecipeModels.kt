@@ -77,3 +77,4 @@ data class ScaledRecipeResult(
     val shoppingList: List<ShoppingListItem>,
     val steps: List<ScaledStep>
 )
+

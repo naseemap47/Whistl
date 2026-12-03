@@ -33,7 +33,7 @@ object RecipeJsonParser {
                 id = obj.getString("id"),
                 name = obj.getString("name"),
                 amount = obj.getDouble("amount"),
-                unit = obj.optString("unit", ""),
+                unit = obj.optionalString("unit") ?: "",
                 roundTo = if (obj.has("roundTo") && !obj.isNull("roundTo")) {
                     obj.getDouble("roundTo")
                 } else {
@@ -54,7 +54,7 @@ object RecipeJsonParser {
                 text = obj.getString("text"),
                 tip = obj.optionalString("tip"),
                 timerSeconds = obj.optionalInt("timerSeconds"),
-                whistleCount = obj.optionalInt("whistleCount")
+                whistleCount = obj.optionalInt("whistleCount")?.coerceAtLeast(1)
             )
         }
 
@@ -64,3 +64,4 @@ object RecipeJsonParser {
     private fun JSONObject.optionalInt(key: String): Int? =
         if (has(key) && !isNull(key)) getInt(key) else null
 }
+

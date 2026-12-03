@@ -55,3 +55,4 @@ class RecipeScalerTest {
         assertEquals("Use  safely", customResult.steps.single().text)
     }
 }
+

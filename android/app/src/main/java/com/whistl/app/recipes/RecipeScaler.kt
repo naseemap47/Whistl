@@ -132,3 +132,4 @@ object RecipeScaler {
     private fun formatWithUnit(amount: Double, unit: String): String =
         if (unit.isNotEmpty()) "${formatAmount(amount)} $unit" else formatAmount(amount)
 }
+

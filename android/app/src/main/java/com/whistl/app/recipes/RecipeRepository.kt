@@ -24,3 +24,4 @@ class RecipeRepository(private val assetManager: AssetManager) {
         const val RECIPES_DIR = "recipes"
     }
 }
+
