@@ -193,6 +193,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(recipeState.isCompleted) {
+                    if (recipeState.isCompleted) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            playCelebrationChime()
+                        }
+                    }
+                }
+
                 LaunchedEffect(recipeState.isTimerRunning, recipeState.activeTimerStepId) {
                     while (isActive && recipeState.isTimerRunning) {
                         delay(1000L)
@@ -416,22 +425,38 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun playTimerCompletionChime() {
+        playToneSequence(
+            frequencies = doubleArrayOf(880.0, 1046.5, 880.0, 1046.5),
+            noteDurationSec = 0.75,
+            decayRate = 5.0
+        )
+    }
+
+    private suspend fun playCelebrationChime() {
+        playToneSequence(
+            frequencies = doubleArrayOf(523.25, 659.25, 783.99, 1046.5),
+            noteDurationSec = 0.28,
+            decayRate = 6.5
+        )
+    }
+
+    private suspend fun playToneSequence(
+        frequencies: DoubleArray,
+        noteDurationSec: Double,
+        decayRate: Double
+    ) {
         var track: AudioTrack? = null
         try {
             val sampleRate = 44100
-            val dingDurationSec = 0.75
-            val dingSamples = (sampleRate * dingDurationSec).toInt()
-            val dingCount = 4
-            val totalSamples = dingSamples * dingCount
-            val pcm = ShortArray(totalSamples)
+            val noteSamples = (sampleRate * noteDurationSec).toInt()
+            val pcm = ShortArray(noteSamples * frequencies.size)
 
-            val frequencies = doubleArrayOf(880.0, 1046.5, 880.0, 1046.5)
-            for (d in 0 until dingCount) {
-                val freq = frequencies[d]
-                val offset = d * dingSamples
-                for (i in 0 until dingSamples) {
+            for (n in frequencies.indices) {
+                val freq = frequencies[n]
+                val offset = n * noteSamples
+                for (i in 0 until noteSamples) {
                     val t = i.toDouble() / sampleRate
-                    val envelope = exp(-5.0 * t)
+                    val envelope = exp(-decayRate * t)
                     val sample = sin(2.0 * PI * freq * t) * envelope * 0.65
                     pcm[offset + i] = (sample * Short.MAX_VALUE).toInt().toShort()
                 }
@@ -457,7 +482,7 @@ class MainActivity : ComponentActivity() {
 
             track.write(pcm, 0, pcm.size)
             track.play()
-            delay((dingDurationSec * dingCount * 1000).toLong() + 150L)
+            delay((noteDurationSec * frequencies.size * 1000).toLong() + 150L)
         } catch (_: Exception) {
             // Ignore audio device errors if audio playback is unavailable.
         } finally {

@@ -1,5 +1,10 @@
 package com.whistl.app.ui.recipes
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -61,6 +66,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +75,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -670,21 +680,31 @@ private fun RecipeCookingView(
         Spacer(modifier = Modifier.height(8.dp))
 
         if (state.isCompleted || steps.isEmpty()) {
-            Column(
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CookingCompletedCard(
-                    onPreviousStep = onPreviousStep,
-                    onCookAgain = onResetCooking,
-                    onAllRecipes = onBackToList
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                NativeAdCard()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CookingCompletedCard(
+                        onPreviousStep = onPreviousStep,
+                        onCookAgain = onResetCooking,
+                        onHome = onBackToList
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    NativeAdCard()
+                }
+                if (state.isCompleted) {
+                    CelebrationConfettiOverlay(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         } else {
             val currentStep = steps[safeIndex]
@@ -1268,8 +1288,19 @@ private fun FocusTimerBlock(
 private fun CookingCompletedCard(
     onPreviousStep: () -> Unit,
     onCookAgain: () -> Unit,
-    onAllRecipes: () -> Unit
+    onHome: () -> Unit
 ) {
+    val iconScale = remember { Animatable(0.4f) }
+    LaunchedEffect(Unit) {
+        iconScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+    }
+
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -1285,7 +1316,9 @@ private fun CookingCompletedCard(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(56.dp)
+                modifier = Modifier
+                    .size(64.dp)
+                    .scale(iconScale.value)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
@@ -1301,23 +1334,23 @@ private fun CookingCompletedCard(
                 modifier = Modifier.padding(top = 6.dp, bottom = 20.dp)
             )
             Button(
-                onClick = onCookAgain,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text("Cook Again", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onAllRecipes,
+                onClick = onHome,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("All Recipes", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Home", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onCookAgain,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Cook Again", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(modifier = Modifier.height(6.dp))
             TextButton(onClick = onPreviousStep) {
@@ -1326,6 +1359,69 @@ private fun CookingCompletedCard(
         }
     }
 }
+
+@Composable
+private fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1800)
+        )
+    }
+
+    val particles = remember {
+        val colors = listOf(
+            Color(0xFFFF6D00),
+            Color(0xFF00E676),
+            Color(0xFF00B4D8),
+            Color(0xFFFFD600),
+            Color(0xFFFF4081)
+        )
+        List(28) { i ->
+            val angle = (i * 137.5) % 360.0
+            val rad = Math.toRadians(angle)
+            val speed = 0.25f + (i % 5) * 0.14f
+            ConfettiParticle(
+                vx = kotlin.math.cos(rad).toFloat() * speed,
+                vy = kotlin.math.sin(rad).toFloat() * speed - 0.35f,
+                color = colors[i % colors.size],
+                sizeDp = (7 + (i % 4) * 2).toFloat(),
+                spin = if (i % 2 == 0) 360f else -360f
+            )
+        }
+    }
+
+    if (progress.value < 1f) {
+        Canvas(modifier = modifier) {
+            val t = progress.value
+            val alpha = (1f - t).coerceIn(0f, 1f)
+            val originX = size.width * 0.5f
+            val originY = size.height * 0.28f
+            val gravity = size.height * 0.55f
+
+            particles.forEach { p ->
+                val x = originX + p.vx * size.width * t
+                val y = originY + p.vy * size.height * t + 0.5f * gravity * t * t
+                rotate(degrees = p.spin * t, pivot = Offset(x, y)) {
+                    drawRect(
+                        color = p.color.copy(alpha = alpha),
+                        topLeft = Offset(x - p.sizeDp, y - p.sizeDp * 0.5f),
+                        size = androidx.compose.ui.geometry.Size(p.sizeDp * 2f, p.sizeDp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class ConfettiParticle(
+    val vx: Float,
+    val vy: Float,
+    val color: Color,
+    val sizeDp: Float,
+    val spin: Float
+)
 
 private fun highlightMeasurements(
     text: String,
