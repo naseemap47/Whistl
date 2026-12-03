@@ -65,6 +65,7 @@ import com.whistl.app.service.AppSessionRepository
 import com.whistl.app.service.WhistleDetectionService
 import com.whistl.app.ui.components.BannerAdView
 import com.whistl.app.ui.components.InternetNoticeDialog
+import com.whistl.app.ui.components.InterstitialAdManager
 import com.whistl.app.ui.recipes.RecipesScreen
 import com.whistl.app.ui.theme.WhistlTheme
 import kotlinx.coroutines.CoroutineScope
@@ -132,6 +133,7 @@ private fun CompactNavTab(
 class MainActivity : ComponentActivity() {
 
     private var pendingServiceStartTarget: Int? = null
+    private lateinit var interstitialAdManager: InterstitialAdManager
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -151,9 +153,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        interstitialAdManager = InterstitialAdManager(this)
+
         // Initialize Google AdMob SDK on background thread
         CoroutineScope(Dispatchers.IO).launch {
-            MobileAds.initialize(this@MainActivity) {}
+            MobileAds.initialize(this@MainActivity) {
+                runOnUiThread {
+                    interstitialAdManager.loadAd()
+                }
+            }
         }
 
         setContent {
@@ -193,8 +201,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(state.isTargetReached) {
+                    if (state.isTargetReached) {
+                        interstitialAdManager.loadAd()
+                    }
+                }
+
                 LaunchedEffect(recipeState.isCompleted) {
                     if (recipeState.isCompleted) {
+                        interstitialAdManager.loadAd()
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         lifecycleScope.launch(Dispatchers.IO) {
                             playCelebrationChime()
@@ -283,6 +298,7 @@ class MainActivity : ComponentActivity() {
                             onDismissAlarm = {
                                 stopAlarmService()
                                 AppSessionRepository.updateState { it.copy(isTargetReached = false) }
+                                interstitialAdManager.showIfReady(this@MainActivity) {}
                             },
                             onAddMoreWhistles = {
                                 val addWhistleIntent = Intent(this, WhistleDetectionService::class.java).apply {
@@ -301,7 +317,16 @@ class MainActivity : ComponentActivity() {
                             recipes = recipes,
                             state = recipeState,
                             onSelectRecipe = { recipe -> recipeRepo.selectRecipe(recipe) },
-                            onBackToList = { recipeRepo.backToList() },
+                            onBackToList = {
+                                val currentRecipeState = recipeRepo.state.value
+                                if (currentRecipeState.stage == RecipeStage.COOKING && currentRecipeState.isCompleted) {
+                                    interstitialAdManager.showIfReady(this@MainActivity) {
+                                        recipeRepo.backToList()
+                                    }
+                                } else {
+                                    recipeRepo.backToList()
+                                }
+                            },
                             onChickenGramsChange = { grams -> recipeRepo.setChickenGrams(grams) },
                             onToggleTbspToTsp = { recipeRepo.toggleTbspToTsp() },
                             onToggleIngredientChecked = { name -> recipeRepo.toggleIngredientChecked(name) },
