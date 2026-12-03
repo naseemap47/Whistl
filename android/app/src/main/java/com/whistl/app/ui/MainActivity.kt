@@ -201,6 +201,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                LaunchedEffect(state.isTargetReached) {
+                    if (state.isTargetReached) {
+                        interstitialAdManager.loadAd()
+                    }
+                }
+
                 LaunchedEffect(recipeState.isCompleted) {
                     if (recipeState.isCompleted) {
                         interstitialAdManager.loadAd()
@@ -292,6 +298,7 @@ class MainActivity : ComponentActivity() {
                             onDismissAlarm = {
                                 stopAlarmService()
                                 AppSessionRepository.updateState { it.copy(isTargetReached = false) }
+                                interstitialAdManager.showIfReady(this@MainActivity) {}
                             },
                             onAddMoreWhistles = {
                                 val addWhistleIntent = Intent(this, WhistleDetectionService::class.java).apply {
