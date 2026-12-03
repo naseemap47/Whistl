@@ -19,7 +19,7 @@ class RecipeJsonParserTest {
         assertEquals(1400, recipe.baseChicken.maxAmount)
         assertEquals(15, recipe.ingredients.size)
         assertTrue(recipe.ingredients.first().isBase)
-        assertEquals(9, recipe.steps.size)
+        assertEquals(8, recipe.steps.size)
         assertEquals(60, recipe.steps[3].timerSeconds)
         assertEquals(1, recipe.steps[5].whistleCount)
         assertNull(recipe.steps[0].whistleCount)

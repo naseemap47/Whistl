@@ -141,16 +141,16 @@ class RecipeSessionRepositoryTest {
         repo.previousStep()
         assertEquals(0, repo.state.value.currentStepIndex)
 
-        repo.goToStep(8)
-        assertEquals(8, repo.state.value.currentStepIndex)
+        repo.goToStep(7)
+        assertEquals(7, repo.state.value.currentStepIndex)
 
         repo.completeCurrentAndNext()
         assertTrue(repo.state.value.isCompleted)
-        assertTrue(9 in repo.state.value.completedStepIds)
+        assertTrue(8 in repo.state.value.completedStepIds)
 
         repo.previousStep()
         assertFalse(repo.state.value.isCompleted)
-        assertEquals(8, repo.state.value.currentStepIndex)
+        assertEquals(7, repo.state.value.currentStepIndex)
 
         repo.resetCooking()
         assertEquals(0, repo.state.value.currentStepIndex)

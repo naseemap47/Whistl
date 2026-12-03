@@ -64,16 +64,11 @@
     },
     {
       "id": 7,
-      "title": "Release pressure and check",
-      "text": "Switch off the flame and let the pressure release. Open the lid and stir well. The chicken should be cooked by now; if not, cook a few more minutes with the lid open."
+      "title": "Release pressure and finish",
+      "text": "Switch off the flame and let the pressure release. Open the lid and stir well. The chicken should be cooked by now; if not, cook a few more minutes with the lid open. Add {curry_leaves} curry leaves and {black_pepper} crushed black pepper. Mix well."
     },
     {
       "id": 8,
-      "title": "Finish with curry leaves and pepper",
-      "text": "Add {curry_leaves} curry leaves and {black_pepper} crushed black pepper. Mix well."
-    },
-    {
-      "id": 9,
       "title": "Rest and serve",
       "text": "Let the curry rest for 30 minutes so the flavours balance, then serve.",
       "timerSeconds": 1800
