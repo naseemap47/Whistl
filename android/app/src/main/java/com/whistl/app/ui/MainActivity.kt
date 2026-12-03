@@ -3,11 +3,13 @@ package com.whistl.app.ui
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioManager
-import android.media.ToneGenerator
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -132,7 +134,7 @@ class MainActivity : ComponentActivity() {
                         val updated = recipeRepo.state.value
                         if (!updated.isTimerRunning && updated.activeTimerStepId != null && updated.remainingSeconds == 0) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            launch(Dispatchers.Default) {
+                            lifecycleScope.launch(Dispatchers.IO) {
                                 playTimerCompletionChime()
                             }
                             break
@@ -338,17 +340,33 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun playTimerCompletionChime() {
-        var toneGenerator: ToneGenerator? = null
+        var player: MediaPlayer? = null
         try {
-            toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 90)
-            repeat(5) {
-                toneGenerator.startTone(ToneGenerator.TONE_PROP_BEEP2, 350)
-                delay(700L)
+            val alertUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                ?: return
+            player = MediaPlayer().apply {
+                setDataSource(this@MainActivity, alertUri)
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                isLooping = true
+                prepare()
+                start()
             }
+            delay(3500L)
         } catch (_: Exception) {
-            // Ignore audio device errors on devices without alarm tone support.
+            // Ignore audio device errors if alarm/notification playback is unavailable.
         } finally {
-            toneGenerator?.release()
+            try {
+                player?.stop()
+            } catch (_: Exception) {}
+            try {
+                player?.release()
+            } catch (_: Exception) {}
         }
     }
 
