@@ -10,10 +10,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.google.android.gms.ads.MobileAds
+import com.whistl.app.data.AppPreferences
 import com.whistl.app.service.AppSessionRepository
 import com.whistl.app.service.WhistleDetectionService
+import com.whistl.app.ui.components.InternetNoticeDialog
 import com.whistl.app.ui.theme.WhistlTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +47,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             WhistlTheme {
                 val state by AppSessionRepository.sessionState.collectAsState()
+                val appPreferences = remember { AppPreferences(this@MainActivity) }
+                var showInternetNotice by rememberSaveable {
+                    mutableStateOf(!appPreferences.hideInternetNotice)
+                }
 
                 WhistleCounterScreen(
                     state = state,
@@ -70,6 +80,17 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 )
+
+                if (showInternetNotice && !state.isTargetReached) {
+                    InternetNoticeDialog(
+                        onDismiss = { dontShowAgain ->
+                            if (dontShowAgain) {
+                                appPreferences.hideInternetNotice = true
+                            }
+                            showInternetNotice = false
+                        }
+                    )
+                }
             }
         }
     }
