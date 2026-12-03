@@ -10,7 +10,7 @@
   },
   "ingredients": [
     { "id": "chicken", "name": "Chicken (cleaned & cut)", "amount": 1200, "unit": "g", "isBase": true },
-    { "id": "oil", "name": "Oil (coconut oil preferred)", "amount": 4, "unit": "tbsp", "roundTo": 0.25 },
+    { "id": "oil", "name": "Oil (sunflower oil preferred)", "amount": 4, "unit": "tbsp", "roundTo": 0.25 },
     { "id": "onion", "name": "Onions (sliced)", "amount": 4, "unit": "", "roundTo": 0.5 },
     { "id": "green_chilli", "name": "Green chillies (chopped)", "amount": 2, "unit": "", "roundTo": 0.5 },
     { "id": "ginger_garlic_paste", "name": "Ginger-garlic paste", "amount": 2, "unit": "tbsp", "roundTo": 0.25 },
@@ -29,18 +29,18 @@
     {
       "id": 1,
       "title": "Heat the oil",
-      "text": "Heat a pan and add {oil} oil. Any oil works; coconut oil is used here."
+      "text": "Heat a pressure cooker and add {oil} oil. Any oil works; sunflower oil is used here."
     },
     {
       "id": 2,
       "title": "Add onions, chillies and ginger-garlic",
       "text": "Keep the flame medium-high. Add {onion} onions (sliced), {green_chilli} green chillies (chopped) and {ginger_garlic_paste} ginger-garlic paste.",
-      "tip": "If you use crushed or finely chopped ginger and garlic, add them to the hot oil first, sauté for 10-15 seconds, then add the onions and the rest."
+      "tip": "If you use crushed or finely chopped ginger and garlic, add them to the hot oil first, saute for 10-15 seconds, then add the onions and the rest."
     },
     {
       "id": 3,
-      "title": "Add salt and sauté",
-      "text": "Add {salt_1} salt and sauté well until the onions turn golden brown.",
+      "title": "Add salt and saute",
+      "text": "Add {salt_1} salt and saute well until the onions turn golden brown.",
       "tip": "Use a measuring spoon for salt."
     },
     {
@@ -57,23 +57,18 @@
     },
     {
       "id": 6,
-      "title": "Add water and cook",
-      "text": "Add {water} water and stir. When it starts to boil, reduce to medium flame, close the lid and cook for 10 minutes.",
-      "timerSeconds": 600
+      "title": "Add water and pressure cook",
+      "text": "Add {water} water and stir. Close the cooker lid and cook on high flame until 1 whistle.",
+      "whistles": 1,
+      "flame": "high"
     },
     {
       "id": 7,
-      "title": "Stir and cook again",
-      "text": "Open the lid, stir well, close it again and cook for 10 more minutes. The chicken should be cooked by now; if not, cook a few minutes more.",
-      "timerSeconds": 600
+      "title": "Release pressure and finish",
+      "text": "Switch off the flame and let the pressure release. Open the lid and stir well. The chicken should be cooked by now; if not, cook a few more minutes with the lid open. Add {curry_leaves} curry leaves and {black_pepper} crushed black pepper. Mix well."
     },
     {
       "id": 8,
-      "title": "Finish with curry leaves and pepper",
-      "text": "Add {curry_leaves} curry leaves and {black_pepper} crushed black pepper. Mix well."
-    },
-    {
-      "id": 9,
       "title": "Rest and serve",
       "text": "Let the curry rest for 30 minutes so the flavours balance, then serve.",
       "timerSeconds": 1800

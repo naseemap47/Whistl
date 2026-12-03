@@ -1,10 +1,16 @@
 package com.whistl.app.ui.recipes
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -32,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pause
@@ -61,6 +68,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +77,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -86,6 +98,7 @@ import com.whistl.app.recipes.RecipeStage
 import com.whistl.app.recipes.ScaledRecipeResult
 import com.whistl.app.recipes.ScaledStep
 import com.whistl.app.recipes.ShoppingListItem
+import com.whistl.app.ui.components.NativeAdCard
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -177,21 +190,43 @@ private fun RecipeListView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
-        Text(
-            text = "Recipes",
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = (-0.5).sp
-        )
-        Text(
-            text = "Scale ingredients before you start, then cook hands-friendly step by step",
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp, bottom = 16.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Recipes",
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = (-0.5).sp
+                )
+                Text(
+                    text = "Scale ingredients & cook step by step",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = "${recipes.size} ${if (recipes.size == 1) "dish" else "dishes"}",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
 
         if (recipes.isEmpty()) {
             Box(
@@ -271,6 +306,9 @@ private fun RecipeListView(
                             }
                         }
                     }
+                }
+                item(key = "recipes_list_native_ad") {
+                    NativeAdCard()
                 }
             }
         }
@@ -649,7 +687,7 @@ private fun RecipeCookingView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
     ) {
         CookingFocusHeader(
             title = recipe.title,
@@ -659,6 +697,7 @@ private fun RecipeCookingView(
             totalSteps = totalSteps,
             isCompleted = state.isCompleted,
             progress = progress,
+            onBackToList = onBackToList,
             onBackToPrep = onBackToPrep,
             onOpenAllSteps = { showAllStepsSheet = true }
         )
@@ -669,14 +708,28 @@ private fun RecipeCookingView(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
             ) {
-                CookingCompletedCard(
-                    onPreviousStep = onPreviousStep,
-                    onCookAgain = onResetCooking,
-                    onAllRecipes = onBackToList
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    CookingCompletedCard(
+                        onPreviousStep = onPreviousStep,
+                        onCookAgain = onResetCooking,
+                        onHome = onBackToList
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    NativeAdCard()
+                }
+                if (state.isCompleted) {
+                    CelebrationConfettiOverlay(
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
         } else {
             val currentStep = steps[safeIndex]
@@ -712,15 +765,15 @@ private fun RecipeCookingView(
                     onClick = onPreviousStep,
                     enabled = safeIndex > 0,
                     modifier = Modifier
-                        .height(54.dp)
-                        .width(68.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .height(48.dp)
+                        .width(64.dp),
+                    shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Previous step",
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
@@ -728,8 +781,8 @@ private fun RecipeCookingView(
                     onClick = onCompleteCurrentAndNext,
                     modifier = Modifier
                         .weight(1f)
-                        .height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isLastStep) {
                             MaterialTheme.colorScheme.tertiary
@@ -855,6 +908,7 @@ private fun CookingFocusHeader(
     totalSteps: Int,
     isCompleted: Boolean,
     progress: Float,
+    onBackToList: () -> Unit,
     onBackToPrep: () -> Unit,
     onOpenAllSteps: () -> Unit
 ) {
@@ -864,41 +918,113 @@ private fun CookingFocusHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                val statusLabel = if (isCompleted) {
-                    "$chickenGrams $unit • All $totalSteps steps done"
-                } else {
-                    "$chickenGrams $unit • Step $currentStepNumber of $totalSteps"
-                }
-                Text(
-                    text = statusLabel,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                TextButton(onClick = onBackToPrep) {
-                    Text("Prep", fontWeight = FontWeight.SemiBold)
-                }
-                TextButton(onClick = onOpenAllSteps) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onBackToList)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
-                        contentDescription = null,
+                        imageVector = Icons.Default.Home,
+                        contentDescription = "Recipes Home",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Steps", fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = "Home",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onBackToPrep)
+                ) {
+                    Text(
+                        text = "Prep",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenAllSteps)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.FormatListBulleted,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Steps",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = title,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val statusLabel = if (isCompleted) {
+                "$chickenGrams $unit • All $totalSteps steps done"
+            } else {
+                "$chickenGrams $unit • Step $currentStepNumber of $totalSteps"
+            }
+            Text(
+                text = statusLabel,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "${(progress * 100).roundToInt()}%",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -933,14 +1059,59 @@ private fun FocusStepCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val contentWeight = (step.ingredients.size * 2) +
+                (step.text.length / 45) +
+                (if (!step.tip.isNullOrBlank()) 3 else 0) +
+                (if (step.timerSeconds != null) 2 else 0) +
+                (if (step.whistleCount != null) 2 else 0)
+
+            val isCompact = maxHeight < 440.dp || (maxHeight < 540.dp && contentWeight >= 10) || contentWeight >= 14
+            val isSpacious = !isCompact && maxHeight >= 520.dp && contentWeight <= 7
+
+            val cardPadding = when {
+                isCompact -> 12.dp
+                isSpacious -> 20.dp
+                else -> 16.dp
+            }
+            val sectionGap = when {
+                isCompact -> 6.dp
+                isSpacious -> 14.dp
+                else -> 10.dp
+            }
+            val titleSize = when {
+                isCompact -> 18.sp
+                isSpacious -> 23.sp
+                else -> 20.sp
+            }
+            val titleLineHeight = when {
+                isCompact -> 22.sp
+                isSpacious -> 28.sp
+                else -> 25.sp
+            }
+            val bodySize = when {
+                isCompact -> 14.sp
+                isSpacious -> 18.sp
+                else -> 16.sp
+            }
+            val bodyLineHeight = when {
+                isCompact -> 19.sp
+                isSpacious -> 25.sp
+                else -> 22.sp
+            }
+            val chipFontSize = when {
+                isCompact -> 12.sp
+                isSpacious -> 14.sp
+                else -> 13.sp
+            }
+            val tipFontSize = if (isCompact) 12.sp else 13.sp
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(cardPadding)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -956,7 +1127,7 @@ private fun FocusStepCard(
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.8.sp,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
 
@@ -978,27 +1149,27 @@ private fun FocusStepCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(sectionGap))
 
                 Text(
                     text = step.title,
-                    fontSize = 20.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 25.sp
+                    lineHeight = titleLineHeight
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(sectionGap))
 
                 if (step.ingredients.isNotEmpty()) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier.padding(if (isCompact) 8.dp else 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp)
                         ) {
                             Text(
                                 text = "ADD IN THIS STEP",
@@ -1008,35 +1179,38 @@ private fun FocusStepCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 step.ingredients.forEach { item ->
                                     Surface(
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = RoundedCornerShape(8.dp),
                                         color = MaterialTheme.colorScheme.surface
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            modifier = Modifier.padding(
+                                                horizontal = if (isCompact) 7.dp else 9.dp,
+                                                vertical = if (isCompact) 4.dp else 5.dp
+                                            )
                                         ) {
                                             Box(
                                                 modifier = Modifier
-                                                    .size(6.dp)
+                                                    .size(5.dp)
                                                     .clip(CircleShape)
                                                     .background(MaterialTheme.colorScheme.primary)
                                             )
                                             Text(
                                                 text = item.display,
-                                                fontSize = 13.sp,
+                                                fontSize = chipFontSize,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
                                             Text(
                                                 text = item.name,
-                                                fontSize = 13.sp,
+                                                fontSize = chipFontSize,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
@@ -1046,7 +1220,7 @@ private fun FocusStepCard(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(sectionGap))
                 }
 
                 val instructionLines = remember(step.text) {
@@ -1056,15 +1230,15 @@ private fun FocusStepCard(
                         .filter { it.isNotEmpty() }
                 }
                 val highlightColor = MaterialTheme.colorScheme.primary
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 8.dp)) {
                     instructionLines.forEach { line ->
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.Top
                         ) {
                             Text(
                                 text = "•",
-                                fontSize = 17.sp,
+                                fontSize = bodySize,
                                 fontWeight = FontWeight.Bold,
                                 color = highlightColor
                             )
@@ -1074,9 +1248,9 @@ private fun FocusStepCard(
                                     measurements = step.highlightedMeasurements,
                                     highlightColor = highlightColor
                                 ),
-                                fontSize = 16.sp,
+                                fontSize = bodySize,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 22.sp,
+                                lineHeight = bodyLineHeight,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1084,77 +1258,80 @@ private fun FocusStepCard(
                 }
 
                 if (!step.tip.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(sectionGap))
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(if (isCompact) 8.dp else 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.Top
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                             Text(
                                 text = step.tip,
-                                fontSize = 13.sp,
+                                fontSize = tipFontSize,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                lineHeight = 18.sp
+                                lineHeight = if (isCompact) 16.sp else 18.sp
                             )
                         }
                     }
                 }
-            }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (step.timerSeconds != null) {
-                    val isThisStepActive = activeTimerStepId == step.id
-                    val displaySeconds = if (isThisStepActive) remainingSeconds else step.timerSeconds
-                    val isTimerCompleted = isThisStepActive && !isTimerRunning && remainingSeconds == 0
-                    FocusTimerBlock(
-                        displaySeconds = displaySeconds,
-                        isRunning = isThisStepActive && isTimerRunning,
-                        isCompleted = isTimerCompleted,
-                        onStart = { onStartStepTimer(step.id, step.timerSeconds) },
-                        onPause = onPauseStepTimer,
-                        onReset = { onResetStepTimer(step.id, step.timerSeconds) }
-                    )
-                }
-
-                if (step.whistleCount != null) {
-                    val whistleLabel = if (step.whistleCount == 1) "Whistle" else "Whistles"
-                    Button(
-                        onClick = { onStartWhistlesFromStep(step.whistleCount) },
+                if (step.timerSeconds != null || step.whistleCount != null) {
+                    Spacer(modifier = Modifier.weight(1f, fill = true))
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary
-                        )
+                            .padding(top = sectionGap),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Set ${step.whistleCount} $whistleLabel & Start",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (step.timerSeconds != null) {
+                            val isThisStepActive = activeTimerStepId == step.id
+                            val displaySeconds = if (isThisStepActive) remainingSeconds else step.timerSeconds
+                            val isTimerCompleted = isThisStepActive && !isTimerRunning && remainingSeconds == 0
+                            FocusTimerBlock(
+                                displaySeconds = displaySeconds,
+                                isRunning = isThisStepActive && isTimerRunning,
+                                isCompleted = isTimerCompleted,
+                                onStart = { onStartStepTimer(step.id, step.timerSeconds) },
+                                onPause = onPauseStepTimer,
+                                onReset = { onResetStepTimer(step.id, step.timerSeconds) }
+                            )
+                        }
+
+                        if (step.whistleCount != null) {
+                            val whistleLabel = if (step.whistleCount == 1) "Whistle" else "Whistles"
+                            Button(
+                                onClick = { onStartWhistlesFromStep(step.whistleCount) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (isCompact) 48.dp else 54.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Set ${step.whistleCount} $whistleLabel & Start",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1183,7 +1360,7 @@ private fun FocusTimerBlock(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -1195,12 +1372,12 @@ private fun FocusTimerBlock(
                     imageVector = Icons.Default.Timer,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
                 Column {
                     Text(
                         text = formatCountdown(displaySeconds),
-                        fontSize = 26.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Monospace,
                         color = if (isCompleted) {
@@ -1220,31 +1397,31 @@ private fun FocusTimerBlock(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(
                     onClick = if (isRunning) onPause else onStart,
-                    modifier = Modifier.height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp)
+                    modifier = Modifier.height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp)
                 ) {
                     Icon(
                         imageVector = if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = if (isRunning) "Pause" else "Start",
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
                 OutlinedButton(
                     onClick = onReset,
-                    modifier = Modifier.height(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp)
+                    modifier = Modifier.height(42.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -1261,8 +1438,19 @@ private fun FocusTimerBlock(
 private fun CookingCompletedCard(
     onPreviousStep: () -> Unit,
     onCookAgain: () -> Unit,
-    onAllRecipes: () -> Unit
+    onHome: () -> Unit
 ) {
+    val iconScale = remember { Animatable(0.4f) }
+    LaunchedEffect(Unit) {
+        iconScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+    }
+
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -1278,7 +1466,9 @@ private fun CookingCompletedCard(
                 imageVector = Icons.Default.CheckCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(56.dp)
+                modifier = Modifier
+                    .size(64.dp)
+                    .scale(iconScale.value)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
@@ -1294,23 +1484,23 @@ private fun CookingCompletedCard(
                 modifier = Modifier.padding(top = 6.dp, bottom = 20.dp)
             )
             Button(
-                onClick = onCookAgain,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text("Cook Again", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onAllRecipes,
+                onClick = onHome,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text("All Recipes", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Home", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onCookAgain,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Text("Cook Again", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
             Spacer(modifier = Modifier.height(6.dp))
             TextButton(onClick = onPreviousStep) {
@@ -1319,6 +1509,69 @@ private fun CookingCompletedCard(
         }
     }
 }
+
+@Composable
+private fun CelebrationConfettiOverlay(modifier: Modifier = Modifier) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 1800)
+        )
+    }
+
+    val particles = remember {
+        val colors = listOf(
+            Color(0xFFFF6D00),
+            Color(0xFF00E676),
+            Color(0xFF00B4D8),
+            Color(0xFFFFD600),
+            Color(0xFFFF4081)
+        )
+        List(28) { i ->
+            val angle = (i * 137.5) % 360.0
+            val rad = Math.toRadians(angle)
+            val speed = 0.25f + (i % 5) * 0.14f
+            ConfettiParticle(
+                vx = kotlin.math.cos(rad).toFloat() * speed,
+                vy = kotlin.math.sin(rad).toFloat() * speed - 0.35f,
+                color = colors[i % colors.size],
+                sizeDp = (7 + (i % 4) * 2).toFloat(),
+                spin = if (i % 2 == 0) 360f else -360f
+            )
+        }
+    }
+
+    if (progress.value < 1f) {
+        Canvas(modifier = modifier) {
+            val t = progress.value
+            val alpha = (1f - t).coerceIn(0f, 1f)
+            val originX = size.width * 0.5f
+            val originY = size.height * 0.28f
+            val gravity = size.height * 0.55f
+
+            particles.forEach { p ->
+                val x = originX + p.vx * size.width * t
+                val y = originY + p.vy * size.height * t + 0.5f * gravity * t * t
+                rotate(degrees = p.spin * t, pivot = Offset(x, y)) {
+                    drawRect(
+                        color = p.color.copy(alpha = alpha),
+                        topLeft = Offset(x - p.sizeDp, y - p.sizeDp * 0.5f),
+                        size = androidx.compose.ui.geometry.Size(p.sizeDp * 2f, p.sizeDp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class ConfettiParticle(
+    val vx: Float,
+    val vy: Float,
+    val color: Color,
+    val sizeDp: Float,
+    val spin: Float
+)
 
 private fun highlightMeasurements(
     text: String,

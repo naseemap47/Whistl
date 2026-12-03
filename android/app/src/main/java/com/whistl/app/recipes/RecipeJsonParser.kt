@@ -54,7 +54,8 @@ object RecipeJsonParser {
                 text = obj.getString("text"),
                 tip = obj.optionalString("tip"),
                 timerSeconds = obj.optionalInt("timerSeconds"),
-                whistleCount = obj.optionalInt("whistleCount")?.coerceAtLeast(1)
+                whistleCount = (obj.optionalInt("whistleCount") ?: obj.optionalInt("whistles"))
+                    ?.coerceAtLeast(1)
             )
         }
 
