@@ -70,8 +70,8 @@ fun CounterRing(
 
     val trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
 
-    Box(contentAlignment = Alignment.Center, modifier = modifier.size(220.dp)) {
-        Canvas(modifier = Modifier.size(210.dp)) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.size(176.dp)) {
+        Canvas(modifier = Modifier.size(168.dp)) {
             val strokeWidth = 16.dp.toPx()
 
             // Outer ambient pulse glow when listening

@@ -18,10 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Mic
@@ -75,10 +73,9 @@ fun WhistleCounterScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Top App Bar
             Row(
@@ -238,10 +235,10 @@ fun WhistleCounterScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (state.targetCount > 5) {
-                                    "Target set to ${state.targetCount} whistles (custom)"
-                                } else {
-                                    "Target set to ${state.targetCount} ${if (state.targetCount == 1) "whistle" else "whistles"}"
+                                text = when {
+                                    state.isListening -> "Target: ${state.targetCount} • ${(state.targetCount - state.currentCount).coerceAtLeast(0)} remaining"
+                                    state.targetCount > 5 -> "Target set to ${state.targetCount} whistles (custom)"
+                                    else -> "Target set to ${state.targetCount} ${if (state.targetCount == 1) "whistle" else "whistles"}"
                                 },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -293,7 +290,7 @@ fun WhistleCounterScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(112.dp),
+                    .weight(1f),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -381,47 +378,19 @@ fun WhistleCounterScreen(
                 }
             }
 
-            // Bottom Action Area with Target Clarification Banner
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (state.targetCount > 5) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                    modifier = Modifier.padding(bottom = 10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (state.isListening) {
-                                "Target: ${state.targetCount} whistles • ${(state.targetCount - state.currentCount).coerceAtLeast(0)} remaining"
-                            } else {
-                                "Target: ${state.targetCount} whistles • Alarm triggers at count ${state.targetCount}"
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (state.targetCount > 5) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            // Primary Start/Stop Hero Button
+            val isTargetPassed = state.currentCount >= state.targetCount && state.currentCount > 0
+            Button(
+                onClick = {
+                    when {
+                        state.isListening -> onStopListening()
+                        isTargetPassed -> onAddMoreWhistles()
+                        else -> onStartListening()
                     }
-                }
-
-                // Primary Start/Stop Hero Button
-                val isTargetPassed = state.currentCount >= state.targetCount && state.currentCount > 0
-                Button(
-                    onClick = {
-                        when {
-                            state.isListening -> onStopListening()
-                            isTargetPassed -> onAddMoreWhistles()
-                            else -> onStartListening()
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(62.dp),
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = when {
                             state.isListening -> Color(0xFFE53935)
@@ -468,7 +437,6 @@ fun WhistleCounterScreen(
                         )
                     }
                 }
-            }
         }
 
         // Cooker Ready Celebration Modal
