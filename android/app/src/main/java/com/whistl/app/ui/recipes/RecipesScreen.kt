@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -961,13 +962,59 @@ private fun FocusStepCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val contentWeight = (step.ingredients.size * 2) +
+                (step.text.length / 45) +
+                (if (!step.tip.isNullOrBlank()) 3 else 0) +
+                (if (step.timerSeconds != null) 2 else 0) +
+                (if (step.whistleCount != null) 2 else 0)
+
+            val isCompact = maxHeight < 440.dp || (maxHeight < 540.dp && contentWeight >= 10) || contentWeight >= 14
+            val isSpacious = !isCompact && maxHeight >= 520.dp && contentWeight <= 7
+
+            val cardPadding = when {
+                isCompact -> 12.dp
+                isSpacious -> 20.dp
+                else -> 16.dp
+            }
+            val sectionGap = when {
+                isCompact -> 6.dp
+                isSpacious -> 14.dp
+                else -> 10.dp
+            }
+            val titleSize = when {
+                isCompact -> 18.sp
+                isSpacious -> 23.sp
+                else -> 20.sp
+            }
+            val titleLineHeight = when {
+                isCompact -> 22.sp
+                isSpacious -> 28.sp
+                else -> 25.sp
+            }
+            val bodySize = when {
+                isCompact -> 14.sp
+                isSpacious -> 18.sp
+                else -> 16.sp
+            }
+            val bodyLineHeight = when {
+                isCompact -> 19.sp
+                isSpacious -> 25.sp
+                else -> 22.sp
+            }
+            val chipFontSize = when {
+                isCompact -> 12.sp
+                isSpacious -> 14.sp
+                else -> 13.sp
+            }
+            val tipFontSize = if (isCompact) 12.sp else 13.sp
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(cardPadding)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1005,17 +1052,17 @@ private fun FocusStepCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(sectionGap))
 
                 Text(
                     text = step.title,
-                    fontSize = 19.sp,
+                    fontSize = titleSize,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    lineHeight = 23.sp
+                    lineHeight = titleLineHeight
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(sectionGap))
 
                 if (step.ingredients.isNotEmpty()) {
                     Surface(
@@ -1024,8 +1071,8 @@ private fun FocusStepCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier.padding(if (isCompact) 8.dp else 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp)
                         ) {
                             Text(
                                 text = "ADD IN THIS STEP",
@@ -1036,7 +1083,7 @@ private fun FocusStepCard(
                             )
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 6.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 step.ingredients.forEach { item ->
@@ -1047,7 +1094,10 @@ private fun FocusStepCard(
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                                            modifier = Modifier.padding(
+                                                horizontal = if (isCompact) 7.dp else 9.dp,
+                                                vertical = if (isCompact) 4.dp else 5.dp
+                                            )
                                         ) {
                                             Box(
                                                 modifier = Modifier
@@ -1057,13 +1107,13 @@ private fun FocusStepCard(
                                             )
                                             Text(
                                                 text = item.display,
-                                                fontSize = 12.sp,
+                                                fontSize = chipFontSize,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = MaterialTheme.colorScheme.primary
                                             )
                                             Text(
                                                 text = item.name,
-                                                fontSize = 12.sp,
+                                                fontSize = chipFontSize,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
@@ -1073,7 +1123,7 @@ private fun FocusStepCard(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(sectionGap))
                 }
 
                 val instructionLines = remember(step.text) {
@@ -1083,7 +1133,7 @@ private fun FocusStepCard(
                         .filter { it.isNotEmpty() }
                 }
                 val highlightColor = MaterialTheme.colorScheme.primary
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(if (isCompact) 4.dp else 8.dp)) {
                     instructionLines.forEach { line ->
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1091,7 +1141,7 @@ private fun FocusStepCard(
                         ) {
                             Text(
                                 text = "•",
-                                fontSize = 15.sp,
+                                fontSize = bodySize,
                                 fontWeight = FontWeight.Bold,
                                 color = highlightColor
                             )
@@ -1101,9 +1151,9 @@ private fun FocusStepCard(
                                     measurements = step.highlightedMeasurements,
                                     highlightColor = highlightColor
                                 ),
-                                fontSize = 15.sp,
+                                fontSize = bodySize,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 20.sp,
+                                lineHeight = bodyLineHeight,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1111,14 +1161,14 @@ private fun FocusStepCard(
                 }
 
                 if (!step.tip.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(sectionGap))
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(8.dp),
+                            modifier = Modifier.padding(if (isCompact) 8.dp else 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.Top
                         ) {
@@ -1130,58 +1180,61 @@ private fun FocusStepCard(
                             )
                             Text(
                                 text = step.tip,
-                                fontSize = 12.sp,
+                                fontSize = tipFontSize,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                lineHeight = 16.sp
+                                lineHeight = if (isCompact) 16.sp else 18.sp
                             )
                         }
                     }
                 }
-            }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (step.timerSeconds != null) {
-                    val isThisStepActive = activeTimerStepId == step.id
-                    val displaySeconds = if (isThisStepActive) remainingSeconds else step.timerSeconds
-                    val isTimerCompleted = isThisStepActive && !isTimerRunning && remainingSeconds == 0
-                    FocusTimerBlock(
-                        displaySeconds = displaySeconds,
-                        isRunning = isThisStepActive && isTimerRunning,
-                        isCompleted = isTimerCompleted,
-                        onStart = { onStartStepTimer(step.id, step.timerSeconds) },
-                        onPause = onPauseStepTimer,
-                        onReset = { onResetStepTimer(step.id, step.timerSeconds) }
-                    )
-                }
-
-                if (step.whistleCount != null) {
-                    val whistleLabel = if (step.whistleCount == 1) "Whistle" else "Whistles"
-                    Button(
-                        onClick = { onStartWhistlesFromStep(step.whistleCount) },
+                if (step.timerSeconds != null || step.whistleCount != null) {
+                    Spacer(modifier = Modifier.weight(1f, fill = true))
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary
-                        )
+                            .padding(top = sectionGap),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.NotificationsActive,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Set ${step.whistleCount} $whistleLabel & Start",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (step.timerSeconds != null) {
+                            val isThisStepActive = activeTimerStepId == step.id
+                            val displaySeconds = if (isThisStepActive) remainingSeconds else step.timerSeconds
+                            val isTimerCompleted = isThisStepActive && !isTimerRunning && remainingSeconds == 0
+                            FocusTimerBlock(
+                                displaySeconds = displaySeconds,
+                                isRunning = isThisStepActive && isTimerRunning,
+                                isCompleted = isTimerCompleted,
+                                onStart = { onStartStepTimer(step.id, step.timerSeconds) },
+                                onPause = onPauseStepTimer,
+                                onReset = { onResetStepTimer(step.id, step.timerSeconds) }
+                            )
+                        }
+
+                        if (step.whistleCount != null) {
+                            val whistleLabel = if (step.whistleCount == 1) "Whistle" else "Whistles"
+                            Button(
+                                onClick = { onStartWhistlesFromStep(step.whistleCount) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(if (isCompact) 48.dp else 54.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.NotificationsActive,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Set ${step.whistleCount} $whistleLabel & Start",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
             }
