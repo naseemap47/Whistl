@@ -176,6 +176,7 @@ class MainActivity : ComponentActivity() {
                 val recipeState by recipeRepo.state.collectAsState()
                 var selectedTab by rememberSaveable { mutableStateOf(WhistlTab.COUNTER) }
                 var pendingWhistleTarget by rememberSaveable { mutableStateOf<Int?>(null) }
+                var isCounterFromRecipe by rememberSaveable { mutableStateOf(false) }
                 val haptic = LocalHapticFeedback.current
 
                 val keepScreenOn = selectedTab == WhistlTab.RECIPES &&
@@ -201,8 +202,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(state.isTargetReached) {
-                    if (state.isTargetReached) {
+                LaunchedEffect(state.isTargetReached, isCounterFromRecipe) {
+                    if (state.isTargetReached && !isCounterFromRecipe) {
                         interstitialAdManager.loadAd()
                     }
                 }
@@ -234,6 +235,7 @@ class MainActivity : ComponentActivity() {
 
                 fun launchWhistlesFromRecipe(count: Int) {
                     val safeTarget = count.coerceAtLeast(1)
+                    isCounterFromRecipe = true
                     AppSessionRepository.resetSession()
                     AppSessionRepository.updateState {
                         it.copy(targetCount = safeTarget, isTargetReached = false)
@@ -293,12 +295,17 @@ class MainActivity : ComponentActivity() {
                                 AppSessionRepository.updateState { it.copy(targetCount = newTarget) }
                             },
                             onReset = {
+                                isCounterFromRecipe = false
                                 AppSessionRepository.resetSession()
                             },
                             onDismissAlarm = {
+                                val shouldShowAd = !isCounterFromRecipe
+                                isCounterFromRecipe = false
                                 stopAlarmService()
                                 AppSessionRepository.updateState { it.copy(isTargetReached = false) }
-                                interstitialAdManager.showIfReady(this@MainActivity) {}
+                                if (shouldShowAd) {
+                                    interstitialAdManager.showIfReady(this@MainActivity) {}
+                                }
                             },
                             onAddMoreWhistles = {
                                 val addWhistleIntent = Intent(this, WhistleDetectionService::class.java).apply {
