@@ -6,12 +6,13 @@ from whistl.config import RAW_DATA_DIR, PROCESSED_DATA_DIR, SAMPLE_RATE
 def split_audio_file(
     file_path: Path,
     chunk_length_ms: int = 1000,
-    output_dir: Path = PROCESSED_DATA_DIR / "background",
+    label: Path = "background",
     prefix: str = "chunk"
 ) -> list[Path]:
     """
     Split a long WAV audio recording into fixed-duration chunks resampled to 16 kHz mono.
     """
+    output_dir = PROCESSED_DATA_DIR / label
     output_dir.mkdir(parents=True, exist_ok=True)
 
     print(f"Loading {file_path}...")

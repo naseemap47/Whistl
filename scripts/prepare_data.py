@@ -3,8 +3,7 @@
 
 Usage:
     python scripts/prepare_data.py --split path/to/long_recording.wav --label whistle
-    python scripts/prepare_data.py --normalize
-    python scripts/prepare_data.py --split path/to/file.wav --label background --normalize
+    python scripts/prepare_data.py --normalize --samples 35
 """
 
 import argparse
@@ -35,6 +34,12 @@ def main() -> None:
         action="store_true",
         help="Balance and normalize the processed dataset into data/normalized/.",
     )
+    parser.add_argument(
+        "--samples",
+        type=int,
+        default=35,
+        help="Number of samples per class to keep (default: 35).",
+    )
     args = parser.parse_args()
 
     if args.split:
@@ -43,7 +48,7 @@ def main() -> None:
         split_audio_file(args.split, label=args.label)
 
     if args.normalize:
-        balance_and_normalize_dataset()
+        balance_and_normalize_dataset(samples_per_class=args.samples)
 
     if not args.split and not args.normalize:
         parser.print_help()

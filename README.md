@@ -136,20 +136,25 @@ uv init
 uv sync
 source .venv/bin/activate
 ```
-
+##### pyaudio requires the system-level PortAudio development headers (portaudio.h) to compile from source
+```bash
+sudo apt-get update && sudo apt-get install -y portaudio19-dev
+```
 #### Collect & Prepare Audio Data
 ```bash
 # Record clips from microphone
 python scripts/record.py --label whistle --count 20
 
-# Split long audio and normalize dataset
-python scripts/prepare_data.py --split path/to/recording.wav --label whistle
-python scripts/prepare_data.py --normalize
+# Split long audio
+python scripts/prepare_data.py --split path/to/recording.wav --label background
+
+# normalize dataset
+python scripts/prepare_data.py --normalize 
 ```
 
 #### Train the Whistle Classifier
 ```bash
-python scripts/train.py --epochs 20
+python scripts/train.py --epochs 50
 ```
 
 #### Export Unified End-to-End TFLite Model
@@ -195,6 +200,19 @@ adb devices
 Or directly using ADB:
 ```bash
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+#### Build Release AAB (with Updated Model)
+After running `python scripts/export.py` (which updates `android/app/src/main/assets/whistle_detector_end_to_end.tflite`), bump `versionCode` and `versionName` in `android/app/build.gradle.kts` if publishing to Google Play, then run:
+```bash
+cd android
+./gradlew testDebugUnitTest bundleRelease
+```
+> **Note**: Release signing uses `android/whistl-release-key.jks` by default, or you can override it with `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
+
+The output AAB is generated at:
+```
+android/app/build/outputs/bundle/release/app-release.aab
 ```
 
 ---

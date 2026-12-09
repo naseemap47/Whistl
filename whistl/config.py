@@ -9,9 +9,9 @@ PROCESSED_DATA_DIR = DATA_DIR / "processed"
 NORMALIZED_DATA_DIR = DATA_DIR / "normalized"
 
 MODELS_DIR = PROJECT_ROOT / "models"
-MODEL_H5_PATH = MODELS_DIR / "whistle_classifier.h5"
-MODEL_INT8_TFLITE_PATH = MODELS_DIR / "whistle_classifier_int8.tflite"
-MODEL_E2E_TFLITE_PATH = MODELS_DIR / "whistle_detector_end_to_end.tflite"
+MODEL_H5_PATH = MODELS_DIR / "whistle_classifier_v2.h5"
+MODEL_INT8_TFLITE_PATH = MODELS_DIR / "whistle_classifier_int8_v2.tflite"
+MODEL_E2E_TFLITE_PATH = MODELS_DIR / "whistle_detector_end_to_end_v2.tflite"
 
 ANDROID_ASSETS_MODEL_PATH = PROJECT_ROOT / "android" / "app" / "src" / "main" / "assets" / "whistle_detector_end_to_end.tflite"
 
@@ -26,6 +26,6 @@ CLASS_MAP = {name: idx for idx, name in enumerate(CLASS_NAMES)}
 
 # Training defaults
 BATCH_SIZE = 32
-EPOCHS = 20
+EPOCHS = 50
 LEARNING_RATE = 1e-3
 YAMNET_HUB_URL = "https://tfhub.dev/google/yamnet/1"

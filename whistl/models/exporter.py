@@ -3,6 +3,9 @@ from pathlib import Path
 import numpy as np
 import tensorflow as tf
 import tensorflow_hub as hub
+import os
+
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
 
 from whistl.config import (
     MODEL_H5_PATH,
