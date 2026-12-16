@@ -12,8 +12,8 @@ android {
         applicationId = "com.whistl.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.5"
+        versionCode = 6
+        versionName = "1.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
