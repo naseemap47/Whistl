@@ -12,8 +12,8 @@ android {
         applicationId = "com.whistl.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -90,9 +90,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // TensorFlow Lite
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
-    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
+    // LiteRT (TensorFlow Lite) - 1.4.0+ supports 16 KB memory page sizes
+    implementation("com.google.ai.edge.litert:litert:1.4.0")
 
     // Google AdMob
     implementation("com.google.android.gms:play-services-ads:23.5.0")

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — Whistl</title>
+  <link rel="icon" type="image/png" href="images/whistl_app_icon.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 48px 20px;
+    }
+    .back {
+      display: inline-block;
+      color: var(--accent);
+      text-decoration: none;
+      margin-bottom: 24px;
+      font-weight: 600;
+    }
+    .back:hover { text-decoration: underline; }
+    h1 { font-size: 2rem; margin-bottom: 8px; }
+    .updated { color: var(--muted); font-size: 0.95rem; margin-bottom: 28px; }
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+    h2 { font-size: 1.15rem; margin-bottom: 10px; color: #fff; }
+    h3 { font-size: 1rem; margin: 14px 0 6px; color: #e2e8f0; }
+    p, li { color: var(--muted); font-size: 0.96rem; }
+    ul { padding-left: 20px; margin-top: 6px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--accent); }
+    code {
+      background: #0f172a;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a class="back" href="index.html">← Back to Whistl</a>
+    <h1>Privacy Policy for Whistl</h1>
+    <p class="updated"><strong>Last Updated:</strong> November 17, 2026</p>
+
+    <section>
+      <h2>1. Overview &amp; Core Philosophy</h2>
+      <p>
+        Whistl is a kitchen utility tool designed to count cooker whistles using smart on-device sound detection.
+        <strong>Your privacy is our priority:</strong> all audio detection and machine learning analysis is performed
+        <strong>100% locally on your device</strong>. We do not record your conversations, and we do not upload any audio data to the internet.
+      </p>
+    </section>
+
+    <section>
+      <h2>2. Information We Access &amp; How It Is Used</h2>
+      <h3>A. Microphone &amp; Audio Data (<code>RECORD_AUDIO</code>)</h3>
+      <ul>
+        <li><strong>Purpose:</strong> Solely to listen for and count pressure cooker whistle sounds in real time.</li>
+        <li><strong>On-Device Processing:</strong> Audio streams are processed in temporary RAM buffers using a local, on-device ML model.</li>
+        <li><strong>No Storage &amp; No Transmission:</strong> Audio data is never recorded to persistent storage, never saved as files, and never transmitted over the internet.</li>
+      </ul>
+      <h3>B. Notifications &amp; Background Service (<code>POST_NOTIFICATIONS</code>, <code>FOREGROUND_SERVICE_MICROPHONE</code>)</h3>
+      <p>Used strictly to display a persistent notification showing your live whistle count and to ring the completion alarm when your target count is reached.</p>
+      <h3>C. Internet &amp; Network State (<code>INTERNET</code>, <code>ACCESS_NETWORK_STATE</code>)</h3>
+      <p>Required solely for displaying mobile advertisements through Google AdMob when connected to the internet. Core whistle detection works entirely offline.</p>
+    </section>
+
+    <section>
+      <h2>3. Third-Party Services &amp; Advertising</h2>
+      <p>Whistl displays ads provided by <strong>Google AdMob</strong>, which may collect IP address, Advertising ID (GAID), device/OS diagnostics, and ad interaction metrics according to Google's Privacy Policy:</p>
+      <ul>
+        <li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy &amp; Terms</a></li>
+        <li><a href="https://support.google.com/admob/answer/6128543" target="_blank" rel="noopener">Google AdMob Data and Privacy Information</a></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>4. Data Retention &amp; Children's Privacy</h2>
+      <p>We do not operate any backend servers or user databases, and we do not collect, store, sell, or share personally identifiable information. Whistl is not intended for children under 13.</p>
+    </section>
+
+    <section>
+      <h2>5. Contact Us</h2>
+      <p>If you have any questions about this Privacy Policy, contact us at <a href="mailto:naseemdev47@gmail.com">naseemdev47@gmail.com</a>.</p>
+    </section>
+  </div>
+</body>
+</html>
+
