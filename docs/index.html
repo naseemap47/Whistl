@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whistl — Smart Pressure Cooker Whistle Counter</title>
+  <meta name="description" content="AI-powered Android app that listens to and counts pressure cooker whistles in real time using on-device machine learning." />
+  <link rel="icon" type="image/png" href="images/whistl_app_icon.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 20px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .app-icon {
+      width: 112px;
+      height: 112px;
+      border-radius: 26px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      font-size: 1.125rem;
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto 28px;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #263449; transform: translateY(-1px); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-bottom: 48px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+    .card p {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+    footer {
+      text-align: center;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    footer a {
+      color: var(--text);
+      text-decoration: none;
+      margin: 0 10px;
+    }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img class="app-icon" src="images/whistl_app_icon.png" alt="Whistl App Icon" />
+      <h1>Whistl</h1>
+      <p class="subtitle">
+        AI-powered kitchen assistant that listens to and counts pressure cooker whistles in real time, then alerts you when your target count is reached.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.whistl.app" target="_blank" rel="noopener">Get it on Google Play</a>
+        <a class="btn btn-secondary" href="https://github.com/naseemap47/Whistl" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>100% On-Device AI</h2>
+        <p>Powered by an end-to-end LiteRT (YAMNet + custom classifier) model running locally on your phone with zero audio uploaded.</p>
+      </div>
+      <div class="card">
+        <h2>Background Counting</h2>
+        <p>Runs reliably as a foreground service so it keeps counting even when your screen is locked or you switch apps.</p>
+      </div>
+      <div class="card">
+        <h2>Smart Debounce Engine</h2>
+        <p>Filters out dropped spoons, clangs, and speech using a 1.0s duration gate and 4.0s cooldown per whistle.</p>
+      </div>
+      <div class="card">
+        <h2>Loud Target Alarm</h2>
+        <p>Triggers a continuous alarm ringtone, vibration pattern, and full-screen alert as soon as your target count is hit.</p>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        <a href="privacy.html">Privacy Policy</a> ·
+        <a href="mailto:naseemdev47@gmail.com">Contact</a> ·
+        <a href="https://github.com/naseemap47/Whistl">GitHub</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
+
